@@ -2,6 +2,10 @@
 
 A Claude Code plugin that connects Claude to the authenticated [Browserless MCP server](https://mcp.browserless.io/mcp): scrape webpages, take screenshots, generate PDFs, search the web, map site structures, and run custom browser automation, all from natural language. Every skill uses MCP; none reads local API credentials or authenticates REST requests from the shell.
 
+Part of **[Browserless](https://www.browserless.io/?utm_source=github&utm_medium=referral&utm_campaign=claude-plugin&utm_content=top-banner)**: real browsers for AI agents and automation, in our cloud or yours.
+
+[Get a free API key](https://www.browserless.io/signup/email?plan=free&utm_source=github&utm_medium=referral&utm_campaign=claude-plugin&utm_content=cta-api-key) · [Docs](https://docs.browserless.io/ai-integrations/claude-code-plugin?utm_source=github&utm_medium=referral&utm_campaign=claude-plugin&utm_content=cta-docs) · [Install](#installation)
+
 ## Installation
 
 Install from inside Claude Code:
@@ -27,7 +31,7 @@ A plugin loaded with `--plugin-dir` has the id `browserless@inline`, so set its 
 
 ### 1. Get a Browserless API token
 
-Sign up for free at [browserless.io](https://www.browserless.io) and copy your API token from your [account dashboard](https://www.browserless.io/account/home).
+[Sign up for free](https://www.browserless.io/signup/email?plan=free&utm_source=github&utm_medium=referral&utm_campaign=claude-plugin&utm_content=setup) and copy your API token from your [account dashboard](https://www.browserless.io/account/home?utm_source=github&utm_medium=referral&utm_campaign=claude-plugin&utm_content=setup).
 
 ### 2. Configure the plugin
 
@@ -48,11 +52,14 @@ Open `/mcp` and check that the plugin's `plugin:browserless:browserless` server 
 
 This skill directs you to Claude Code's plugin configuration; it does not ask for a token in chat, read or write credential files, or print token prefixes. A connected status does not prove that an API token will be accepted by every operation; authentication failures are reported by the tools.
 
-### Migrating from local REST credentials
+<details>
+<summary><b>Migrating from local REST credentials</b></summary>
 
 All skills now use the same MCP plugin options. Configure your hosted token and region once through `/plugin configure browserless@browserless`, then reconnect. Old local credential files and environment overrides are no longer used or automatically imported. The plugin leaves them untouched; it does not inspect or delete them.
 
 **Self-hosted limitation:** this migration removes the plugin's direct REST path. Arbitrary self-hosted Browserless endpoints and self-hosted-only tokens are not supported. Do not enter a self-hosted-only token into the hosted MCP configuration. Use a separate, independently configured integration for self-hosted deployments; this plugin does not provide a shell fallback.
+
+</details>
 
 ### 4. Start using skills
 
@@ -94,11 +101,10 @@ The fixed `mcpSource=claude-plugin` query parameter is a non-secret attribution 
 
 The MCP server authenticates with the plugin's options. Claude Code sends the **Browserless API token** as the `Authorization` header and the **Browserless API URL** as `x-browserless-api-url`. The plugin runs no local scripts or helpers. Because an `Authorization` header is always configured, Claude Code doesn't offer OAuth sign-in for this server: set the token instead.
 
-### Authenticated artifact saving
+<details>
+<summary><b>Authenticated artifact saving</b></summary>
 
 The plugin requests native artifact delivery with the fixed, non-secret header `x-browserless-artifact-delivery: mcp-resource`. Reconnect after changing this preference; it is fixed for each MCP session. This header grants no access and does not certify a client's saving behavior.
-
-**Release prerequisite:** deploy a server that supports this contract and pass an authenticated production smoke test before releasing this plugin change. An older server may ignore the header and return legacy instructions; the agent skill treats that as unsupported saving, not permission to fetch local credentials.
 
 Saving requires Claude Code CLI **2.1.327 or newer on Linux or macOS**, an explicit `ReadMcpResourceTool` that saves binary resources to disk and returns only `blobSavedTo` metadata, and decoded files **up to 10 MiB**. Version alone is not a safety guarantee: unknown or inline resource handling is unsupported. Linux 2.1.327 was exercised with PDF, ZIP, PNG, saved JSON and size boundaries using a deterministic model; macOS 2.1.327 has a reported real-model exact-byte 1 MiB save. Neither establishes safety on every later release. Claude Desktop and other MCP clients remain unverified.
 
@@ -110,25 +116,20 @@ Artifacts remain authenticated and owner-scoped. The URI is an identifier, not a
 
 The function, export, smart-scrape and performance skills share the agent skill's safe-saving instructions. Export and function use `toDisk: true` for files to keep; smart-scrape uses it for screenshot/PDF attachments. Intentional text extraction still enters model context. Directory policy review remains separate from local validation.
 
-**Troubleshooting:**
+</details>
+
+<details>
+<summary><b>Troubleshooting</b></summary>
 
 - **Browserless is missing from `/mcp`:** Claude Code doesn't start the server until the required API token is set. Run `/plugin configure browserless@browserless`, enter the token, then restart Claude Code.
 - **A manual Browserless connection is already installed:** Claude Code can hide a plugin server when another MCP entry has the identical URL. The plugin's tagged URL avoids a clash with the usual untagged manual entry. To use only the plugin's token, region and native artifact saving, remove the old manual entry with `claude mcp remove browserless` (substitute its actual name and scope if different), then reconnect or restart. Remove it only if you no longer need that separate connection. If the plugin server is still missing, check `/mcp` for another entry with the exact tagged URL; another server's tools are not a substitute.
 - **`/mcp` reports that the server rejected the configured Authorization header:** the **Browserless API URL** option isn't a valid `https://*.browserless.io` URL. Claude Code names the header, but the server refused the URL. Fix it with `/plugin configure browserless@browserless` and reconnect Browserless in `/mcp`.
 - **Browserless connects, but tool calls fail with `401: Invalid API key`:** the API token is wrong. The server checks the token on each tool call, not when connecting. Replace it with `/plugin configure browserless@browserless` and reconnect.
 
-| Tool | Description |
-|------|-------------|
-| `browserless_agent` | Interactive browser session — navigate, snapshot, click, type, multi-step automation |
-| `browserless_smartscraper` | Scrape a page (markdown/HTML/screenshot/PDF/links) |
-| `browserless_crawl` | Crawl a site to configurable depth |
-| `browserless_map` | Discover all URLs on a site |
-| `browserless_search` | Web/news/image search |
-| `browserless_function` | Run custom Puppeteer code |
-| `browserless_export` | Export a page with all assets |
-| `browserless_performance` | Lighthouse audit |
+</details>
 
-### MCP capability limits
+<details>
+<summary><b>MCP capability limits</b></summary>
 
 The skills follow the connected tool schemas rather than sending REST-only parameters. In particular:
 
@@ -136,6 +137,8 @@ The skills follow the connected tool schemas rather than sending REST-only param
 - Crawl returns bounded content, not a complete site archive: full content is fetched for at most 50 completed pages and displayed content is capped.
 - Map does not expose the REST `location` option. Restricted MCP endpoints may also omit other options or tools; the plugin reports unsupported capabilities instead of bypassing those restrictions.
 - Function results are returned directly, not wrapped in `{ data, type }`. Performance may return a pending widget; the skill waits for that result rather than starting duplicate audits or polling.
+
+</details>
 
 ## Auth Management
 
@@ -161,7 +164,8 @@ Only Claude Code's configured MCP connection handles the API token. The skills d
 
 Set the region with the **Browserless API URL** plugin option. Use an `https://` URL without credentials, query strings or fragments. The hosted MCP server rejects self-hosted URLs; changing this option does not make it a general-purpose proxy to arbitrary endpoints.
 
-## Plugin Structure
+<details>
+<summary><b>Plugin structure</b></summary>
 
 ```
 .claude-plugin/
@@ -180,9 +184,11 @@ skills/
   crawl/SKILL.md        # Multi-page website crawling
 ```
 
+</details>
+
 ## Tool Reference
 
-Each skill calls the corresponding MCP tool using the schema exposed by the connected server. The REST documentation at [docs.browserless.io/rest-apis/intro](https://docs.browserless.io/rest-apis/intro) describes the underlying APIs, not the plugin's authentication or tool argument contracts.
+Each skill calls the corresponding MCP tool using the schema exposed by the connected server. The REST documentation at [docs.browserless.io/rest-apis/intro](https://docs.browserless.io/rest-apis/intro?utm_source=github&utm_medium=referral&utm_campaign=claude-plugin&utm_content=docs) describes the underlying APIs, not the plugin's authentication or tool argument contracts.
 
 | Skill | MCP tool |
 |-------|----------|
@@ -205,7 +211,19 @@ claude plugin validate . --profile directory --strict
 
 ## Privacy
 
-See the [Browserless Privacy Policy](https://www.browserless.io/privacy-policy).
+See the [Browserless Privacy Policy](https://www.browserless.io/privacy-policy?utm_source=github&utm_medium=referral&utm_campaign=claude-plugin&utm_content=privacy).
+
+## More from Browserless
+
+- [`browserless`](https://github.com/browserless/browserless): headless browsers for Puppeteer and Playwright, in Docker or our cloud.
+- [`browserless-mcp`](https://github.com/browserless/browserless-mcp): give any AI agent a real browser through the Model Context Protocol.
+- [`browserless-cli`](https://github.com/browserless/browserless-cli): turn logins from your local browser into reusable cloud profiles, from your terminal.
+- [`bap-py`](https://github.com/browserless/bap-py): Python client for the Browser Automation Protocol (BAP).
+- Other plugins: [Cursor](https://github.com/browserless/cursor-mcp-plugin), [Gemini CLI](https://github.com/browserless/gemini-extension), [n8n](https://github.com/browserless/n8n-nodes-browserless-api), [Dify](https://github.com/browserless/dify-plugin).
+- Framework examples: [LangChain](https://github.com/browserless/browserless-langchain), [LlamaIndex](https://github.com/browserless/browserless-llamaindex), [Agno](https://github.com/browserless/browserless-agno), [Mastra](https://github.com/browserless/mastra-cookbook).
+- [All repositories](https://github.com/browserless)
+
+[YouTube](https://www.youtube.com/@browserless) · [Blog](https://www.browserless.io/blog?utm_source=github&utm_medium=referral&utm_campaign=claude-plugin&utm_content=footer) · [Changelog](https://www.browserless.io/changelog?utm_source=github&utm_medium=referral&utm_campaign=claude-plugin&utm_content=footer) · [Status](https://status.browserless.io/) · [X](https://x.com/browserless) · [LinkedIn](https://www.linkedin.com/company/browserless)
 
 ## License
 
